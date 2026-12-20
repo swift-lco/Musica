@@ -1,5 +1,5 @@
 {
-  "originHash" : "11528664662fd2e2920c2b56b35c484839c7fba20fe65ae7c39882e73a7b3f28",
+  "originHash" : "58d0143e7c130a92d19fdbc9cf0eb4324e28f2febcaba86bac2fa298f02654fb",
   "pins" : [
     {
       "identity" : "ansi",
@@ -16,7 +16,7 @@
       "location" : "https://github.com/swift-lco/Arguments.git",
       "state" : {
         "branch" : "master",
-        "revision" : "2bda081993ca8d248718908ccc832e074a10232d"
+        "revision" : "c74171d8f35753a934be7872f6f55698fb0e28ab"
       }
     },
     {
@@ -34,7 +34,7 @@
       "location" : "https://github.com/swift-lco/Capture.git",
       "state" : {
         "branch" : "master",
-        "revision" : "25a0fa676b35cf4251ab08ec5ea7f3fbe9c7159c"
+        "revision" : "d20d1da0d0f957cda44eb075bc49484c3ababe9f"
       }
     },
     {
@@ -268,7 +268,7 @@
       "location" : "https://github.com/swift-lco/Terminal.git",
       "state" : {
         "branch" : "master",
-        "revision" : "70ab15bb1a0dc514c9a81749b0f56837a11b0109"
+        "revision" : "e1ce6945a2b1e9fd997bcc044696d8cb80e1fdd4"
       }
     },
     {
