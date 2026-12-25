@@ -2,8 +2,8 @@ import Musica
 import TestFlows
 
 extension MusicaFlowSuite {
-    static var stabilityFlow: TestFlow {
-        TestFlow(
+    static var stabilityFlow: Test {
+        Test(
             "pitch-stability",
             tags: [
                 "stability",

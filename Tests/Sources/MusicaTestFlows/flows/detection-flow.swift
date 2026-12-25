@@ -3,8 +3,8 @@ import Musica
 import TestFlows
 
 extension MusicaFlowSuite {
-    static var detectionFlow: TestFlow {
-        TestFlow(
+    static var detectionFlow: Test {
+        Test(
             "yin-pitch-detector",
             tags: [
                 "detection",

@@ -2,8 +2,8 @@ import Musica
 import TestFlows
 
 extension MusicaFlowSuite {
-    static var pitchFlow: TestFlow {
-        TestFlow(
+    static var pitchFlow: Test {
+        Test(
             "pitch",
             tags: [
                 "pitch",

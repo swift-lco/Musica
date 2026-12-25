@@ -1,12 +1,10 @@
 import TestFlows
 
-enum MusicaFlowSuite: TestFlowRegistry {
-    static let title = "Musica flow tests"
-
-    static let flows: [TestFlow] = [
+enum MusicaFlowSuite {
+    static let suite = TestSuite("musica", title: "Musica flow tests", tests: [
         pitchFlow,
         detectionFlow,
         bufferFlow,
         stabilityFlow,
-    ]
+    ])
 }

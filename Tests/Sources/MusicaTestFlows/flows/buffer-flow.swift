@@ -2,8 +2,8 @@ import Musica
 import TestFlows
 
 extension MusicaFlowSuite {
-    static var bufferFlow: TestFlow {
-        TestFlow(
+    static var bufferFlow: Test {
+        Test(
             "sample-ring-buffer",
             tags: [
                 "buffer",
