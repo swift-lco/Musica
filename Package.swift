@@ -13,6 +13,10 @@ let package = Package(
             name: "Musica",
             targets: ["Musica"]
         ),
+        .library(
+            name: "MusicaSeparation",
+            targets: ["MusicaSeparation"]
+        ),
         .executable(
             name: "tuner",
             targets: ["tuner"]
@@ -28,10 +32,14 @@ let package = Package(
         .package(url: "https://github.com/swift-lco/Arguments.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Media.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Writers.git", branch: "master"),
+        .package(url: "https://github.com/swift-lco/IO.git", branch: "master"),
     ],
     targets: [
         .target(
             name: "Musica",
+        ),
+        .target(
+            name: "MusicaSeparation",
         ),
         .executableTarget(
             name: "tuner",
@@ -48,10 +56,12 @@ let package = Package(
             name: "musica",
             dependencies: [
                 "Musica",
+                "MusicaSeparation",
                 .product(name: "MediaCore", package: "Media"),
                 .product(name: "MediaAV", package: "Media"),
                 .product(name: "Arguments", package: "Arguments"),
                 .product(name: "Writers", package: "Writers"),
+                .product(name: "IO", package: "IO"),
             ],
             path: "Sources/MusicaCLI",
         ),

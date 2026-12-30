@@ -8,6 +8,7 @@ enum MusicaCommand: ArgumentCommand {
 
     static let children: [ArgumentCommandType] = [
         HelpCommand.self,
+        SeparateCommand.self,
         SoloCommand.self,
     ]
 

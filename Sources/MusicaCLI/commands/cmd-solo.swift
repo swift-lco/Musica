@@ -141,17 +141,34 @@ struct SoloOptions: Sendable, ArgumentParsed {
     init(
         arguments: Payload
     ) throws {
-        self.guitar = arguments.guitar
-        self.bass = arguments.bass
-        self.play = arguments.play?
+        let given = URL(
+            fileURLWithPath: NSString(string: arguments.guitar).expandingTildeInPath
+        )
+        let play = arguments.play?
             .split(separator: ",")
-            .map(String.init) ?? []
+            .map(String.init)
+
+        // The folder `separate` leaves holds everything the page needs.
+        if !arguments.guitar.isEmpty,
+           given.hasDirectoryPath {
+            let folder = StemFolder(given)
+
+            self.guitar = folder.path(StemFolder.file(.guitar))
+            self.bass = arguments.bass ?? folder.path(StemFolder.file(.bass))
+            self.play = play ?? StemFolder.playable
+            self.output = arguments.output ?? folder.path("solo.html")
+        } else {
+            self.guitar = arguments.guitar
+            self.bass = arguments.bass
+            self.play = play ?? []
+            self.output = arguments.output
+        }
+
         self.from = arguments.from
         self.to = arguments.to
         self.origin = arguments.origin
         self.title = arguments.title
         self.a4 = arguments.a4
-        self.output = arguments.output
         self.json = arguments.json
 
         guard !guitar.isEmpty else {
@@ -162,7 +179,7 @@ struct SoloOptions: Sendable, ArgumentParsed {
     struct Payload: ArgumentGroup {
         @Arg(
             "guitar",
-            help: "Recording of the lead line; a separated guitar stem works far better than a full mix.",
+            help: "Folder made by `musica separate`, or a recording of the guitar alone.",
             default: ""
         )
         var guitar: String
@@ -188,7 +205,7 @@ struct SoloOptions: Sendable, ArgumentParsed {
         @Opt("a4", default: 440.0, help: "A4 reference frequency.")
         var a4: Double
 
-        @Opt("output", short: "o", help: "Write the practice page here.")
+        @Opt("output", short: "o", help: "Write the practice page here; in the folder by default.")
         var output: String?
 
         @Opt("json", help: "Write the transcription here.")

@@ -24,6 +24,7 @@ let package = Package(
             name: "MusicaTestFlows",
             dependencies: [
                 .product(name: "Musica", package: "Musica"),
+                .product(name: "MusicaSeparation", package: "Musica"),
                 // "Capture",
                 .product(name: "TestFlows", package: "TestFlows"),
             ]

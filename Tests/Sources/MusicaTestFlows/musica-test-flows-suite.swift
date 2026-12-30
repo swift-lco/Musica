@@ -9,5 +9,6 @@ enum MusicaFlowSuite {
         transcriptionFlow,
         harmonyFlow,
         fretboardFlow,
+        separationFlow,
     ])
 }
