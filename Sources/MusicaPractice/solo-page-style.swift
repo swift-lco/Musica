@@ -49,6 +49,6 @@ extension SoloPage {
       <label>Zoom <input id="solo-zoom" type="range" min="60" max="420" value="190"></label>
     </div>
     <canvas id="solo-neck" height="230" aria-label="Guitar neck"></canvas>
-    <p class="solo__hint">Space plays, the arrow keys move, Home goes to the start, L loops the phrase or the marked stretch, [ and ] change speed. Drag the map to move through it. Click a note to mark it; with Mark on, or Shift held, drag to mark a stretch, and Shift-click to extend it. Copy takes its exact times and notes along. Pitches come from the recording; which string and fret was used does not, so the fingering is a proposal chosen for the least hand movement. Faint notes are doubtful: check those by ear. A dashed pink line with a question mark may be a missing note.</p>
+    <p class="solo__hint">Space plays, the arrow keys move, Home goes to the start, L loops the phrase or the marked stretch, [ and ] change speed. Drag the map to move through it. Click a note to mark it; with Mark on, or Shift held, drag to mark a stretch, and Shift-click to extend it. Copy takes its exact times and notes along. Pitches come from the recording; which string and fret was used does not, so the fingering is a proposal chosen for the least hand movement. Faint notes are doubtful: check those by ear. A green line under a fret number means the hand was seen there on video. A dashed pink line with a question mark may be a missing note.</p>
     """#
 }

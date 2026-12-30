@@ -19,7 +19,7 @@ extension SoloPage {
           return { kind, amount: value._0, rate: value.rate, depth: value.depth, start: g.start, duration: g.duration };
         });
         const bend = Math.max(0, ...gestures.filter(g => g.kind === 'bend' || g.kind === 'prebend').map(g => g.amount));
-        return { i, t: n.start, d: n.duration, m: n.note.value, curve: n.curve, legato: n.attack === 'legato', gestures, bend, strength: n.strength, agreement: n.agreement, doubtful: n.agreement == null ? n.strength < 0.6 : n.agreement < 0.65 };
+        return { i, t: n.start, d: n.duration, m: n.note.value, curve: n.curve, legato: n.attack === 'legato', gestures, bend, strength: n.strength, agreement: n.agreement, seen: D.sightings.some(s => n.start + n.duration / 2 >= s.start && n.start + n.duration / 2 < s.end), doubtful: n.agreement == null ? n.strength < 0.6 : n.agreement < 0.65 };
       });
       const bass = D.bass.map(n => ({ t: n.start, d: n.duration, m: n.note.value }));
 
@@ -155,6 +155,7 @@ extension SoloPage {
             const tw = g.measureText(label).width;
             g.fillStyle = '#1c1f25'; g.globalAlpha = 1; g.fillRect(px - 1, py - 8, tw + 3, 17); g.globalAlpha = n.doubtful ? 0.55 : 1;
             g.fillStyle = active ? '#ffb454' : '#e8e6e1'; g.fillText(label, px, py + 1);
+            if (n.seen && state.fingering.preference === 'natural') { g.fillStyle = '#5fc98a'; g.fillRect(px, py + 8, tw, 1.5); }
             g.font = '10px system-ui'; g.fillStyle = c; g.strokeStyle = c; g.lineWidth = 1.4;
             const end = x(n.t + n.d);
             for (const e of n.gestures) {
@@ -226,6 +227,7 @@ extension SoloPage {
           text = `<b>${name(n.m)}</b>` + (s ? `, string ${state.fingering.strings.length - s.position.string} fret ${s.position.fret}` : '') + (state.scale ? `, degree ${degree(n.m + Math.round(n.bend))}` : '') + (b ? `, over ${NAMES[b.m % 12]} in the bass` : '');
           for (const e of n.gestures) text += e.kind === 'bend' ? `, bend to ${name(n.m + Math.round(e.amount))} in ${e.duration.toFixed(2)} s` : e.kind === 'prebend' ? `, struck bent to ${name(n.m + Math.round(e.amount))}` : e.kind === 'release' ? ', let down' : e.kind === 'vibrato' ? `, vibrato ${e.rate.toFixed(1)} per second, ${Math.round(e.depth)} cents wide` : `, slide to ${name(e.amount.value)}`;
           if (n.doubtful) text += ' (doubtful, check by ear)';
+          if (n.seen && state.fingering.preference === 'natural') text += ', hand seen here';
         }
         if (text !== shown && (text || !state.playing)) { $('now').innerHTML = text; shown = text; }
       };
@@ -247,7 +249,7 @@ extension SoloPage {
 
       const choose = () => { state.fingering = D.fingerings.find(f => f.tuning === $('tuning').value && f.preference === $('preference').value); };
       [...new Set(D.fingerings.map(f => f.tuning))].forEach(t => { const f = D.fingerings.find(f => f.tuning === t); $('tuning').add(new Option(t + ' (' + f.strings.map(s => NAMES[s.value % 12]).join(' ') + ')', t)); });
-      [['natural', 'least movement'], ['low', 'near the nut'], ['high', 'up the neck']].forEach(([v, l]) => $('preference').add(new Option(l, v)));
+      [['natural', D.sightings.length ? 'as seen, or least movement' : 'least movement'], ['low', 'near the nut'], ['high', 'up the neck']].forEach(([v, l]) => $('preference').add(new Option(l, v)));
       D.keys.forEach((k, i) => $('scale').add(new Option(NAMES[k.scale.tonic.semitone] + ' ' + k.scale.mode + ', ' + Math.round(k.coverage * 100) + '% of the notes', i)));
       const scale = () => { const k = D.keys[$('scale').value]; state.scale = k ? { tonic: k.scale.tonic.semitone, mode: k.scale.mode } : null; };
       scale();
@@ -282,7 +284,7 @@ extension SoloPage {
       const markText = () => {
         const m = state.mark, f = state.fingering;
         const gesture = e => ({ bend: () => 'bend +' + e.amount.toFixed(2), prebend: () => 'prebend +' + e.amount.toFixed(2), release: () => 'release to +' + e.amount.toFixed(2), vibrato: () => 'vibrato ' + e.rate.toFixed(1) + ' Hz ' + Math.round(e.depth) + ' cents', slide: () => 'slide to ' + name(e.amount.value) })[e.kind]() + ' at +' + e.start.toFixed(3) + ' s for ' + e.duration.toFixed(3) + ' s';
-        const place = n => { const s = step(n); return s ? 'string ' + (f.strings.length - s.position.string) + ' fret ' + s.position.fret : 'no place'; };
+        const place = n => { const s = step(n); return s ? 'string ' + (f.strings.length - s.position.string) + ' fret ' + s.position.fret + (n.seen && f.preference === 'natural' ? ' (hand seen)' : '') : 'no place'; };
         const link = location.href.split('#')[0] + '#' + m.start.toFixed(3) + '-' + m.end.toFixed(3);
         const heard = notes.filter(n => inside(n, m)), under = bass.filter(n => inside(n, m));
         return [

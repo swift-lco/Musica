@@ -2,6 +2,7 @@ import Arguments
 import Foundation
 import Musica
 import MusicaPractice
+import Readers
 import Writers
 
 /// Transcribes a lead line and writes a page to practise it with.
@@ -52,7 +53,8 @@ enum SoloCommand: ParsedArgumentCommand {
             duration: guitar.duration,
             notes: guitar.notes,
             bass: bass,
-            candidates: guitar.candidates
+            candidates: guitar.candidates,
+            sightings: try options.hands.map(sightings) ?? []
         )
         let report = try SoloReport(
             transcription,
@@ -87,6 +89,19 @@ enum SoloCommand: ParsedArgumentCommand {
             )
             print("json: \(json)")
         }
+    }
+
+    private static func sightings(
+        _ path: String
+    ) throws -> [HandSighting] {
+        try JSONDecoder().decode(
+            [HandSighting].self,
+            from: DataFileReader(
+                URL(
+                    fileURLWithPath: NSString(string: path).expandingTildeInPath
+                )
+            ).read().data
+        )
     }
 
     private static func audio(
@@ -167,6 +182,7 @@ struct SoloOptions: Sendable, ArgumentParsed {
     let a4: Double
     let output: String?
     let json: String?
+    let hands: String?
 
     init(
         arguments: Payload
@@ -200,6 +216,7 @@ struct SoloOptions: Sendable, ArgumentParsed {
         self.title = arguments.title
         self.a4 = arguments.a4
         self.json = arguments.json
+        self.hands = arguments.hands
 
         guard !guitar.isEmpty else {
             throw SoloError.missing_recording
@@ -240,6 +257,9 @@ struct SoloOptions: Sendable, ArgumentParsed {
 
         @Opt("json", help: "Write the notes here, for a page made elsewhere.")
         var json: String?
+
+        @Opt("hands", help: "JSON list of where the hand was seen: start, end, lowest and highest fret of the index finger.")
+        var hands: String?
 
         init() {}
     }

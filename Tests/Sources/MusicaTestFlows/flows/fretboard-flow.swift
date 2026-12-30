@@ -73,6 +73,27 @@ extension MusicaFlowSuite {
                 )
             }
 
+            Step("follows the hand where it was seen") {
+                let notes = line([72, 70, 67, 65, 63, 60])
+                let steps = FretPlacer(
+                    fretboard: try standard(),
+                    sightings: [
+                        HandSighting(start: 0, end: 2, lowest: 15, highest: 15),
+                    ]
+                ).place(notes).steps.compactMap { $0 }
+
+                try Expect.equal(
+                    steps.map(\.position.fret),
+                    [17, 15, 17, 15, 18, 15],
+                    "sighting.frets"
+                )
+                try Expect.equal(
+                    Set(steps.map(\.hand)),
+                    [15],
+                    "sighting.hand"
+                )
+            }
+
             Step("leaves out what the tuning cannot reach") {
                 try Expect.isNil(
                     FretPlacer(

@@ -35,6 +35,7 @@ public struct SoloReport: Sendable, Codable {
     public let notes: [NoteEvent]
     public let bass: [NoteEvent]
     public let candidates: [NoteEvent]
+    public let sightings: [HandSighting]
     public let phrases: [SoloPhrase]
     public let keys: [KeyEstimate]
     public let sections: [KeySection]
@@ -60,6 +61,7 @@ public struct SoloReport: Sendable, Codable {
         self.notes = notes
         self.bass = bass
         self.candidates = transcription.candidates
+        self.sightings = transcription.sightings
         self.phrases = SoloPhrase.phrases(of: notes)
         self.keys = Array(
             estimator.estimates(
@@ -89,7 +91,11 @@ public struct SoloReport: Sendable, Codable {
             return FretPlacer.Preference.allCases.map { preference in
                 let placement = FretPlacer(
                     fretboard: board,
-                    preference: preference
+                    preference: preference,
+                    // The other preferences are for playing it elsewhere.
+                    sightings: preference == .natural
+                        ? transcription.sightings
+                        : []
                 ).place(notes)
 
                 return Fingering(
@@ -102,5 +108,12 @@ public struct SoloReport: Sendable, Codable {
                 )
             }
         }
+    }
+
+    /// Whether the hand was seen while the note sounded.
+    public func isSeen(
+        _ note: NoteEvent
+    ) -> Bool {
+        sightings.contains { $0.covers(note) }
     }
 }

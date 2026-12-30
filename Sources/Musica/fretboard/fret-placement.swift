@@ -32,7 +32,8 @@ public struct FretPlacement: Sendable, Codable, Hashable {
 /// Finds the easiest way to finger a line: few hand shifts, notes under four
 /// fingers, bends where a string can really be bent.
 ///
-/// The recording does not say which string was used, so this is a proposal.
+/// The recording does not say which string was used, so this is a proposal,
+/// except where someone saw the hand: there it follows the sighting.
 public struct FretPlacer: Sendable {
     public enum Preference: String, Sendable, Codable, Hashable, CaseIterable {
         case natural
@@ -42,13 +43,16 @@ public struct FretPlacer: Sendable {
 
     public let fretboard: Fretboard
     public let preference: Preference
+    public let sightings: [HandSighting]
 
     public init(
         fretboard: Fretboard,
-        preference: Preference = .natural
+        preference: Preference = .natural,
+        sightings: [HandSighting] = []
     ) {
         self.fretboard = fretboard
         self.preference = preference
+        self.sightings = sightings
     }
 
     public func place(
@@ -224,6 +228,18 @@ private extension FretPlacer {
             let fret = position.fret + destination.value - event.note.value
 
             effort += (1...fretboard.frets).contains(fret) ? 0 : 6
+        }
+
+        if let sighting = sightings.first(where: { $0.covers(event) }) {
+            let away = max(
+                0,
+                sighting.lowest - hand,
+                hand - sighting.highest
+            )
+
+            effort += Double(away) * 1.5
+            // A seen hand rests over four frets; the stretch is a last resort.
+            effort += finger == 4 ? 0.8 : 0
         }
 
         switch preference {
