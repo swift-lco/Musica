@@ -19,6 +19,9 @@ public struct NoteEvent: Sendable, Codable, Hashable {
     public let curve: [Double]
     /// Mean harmonic evidence, about 1 for a clear loud note.
     public let strength: Double
+    /// Share of independent readings of the recording that hear this note too;
+    /// nil when it was read only once.
+    public let agreement: Double?
 
     public init(
         start: Double,
@@ -27,7 +30,8 @@ public struct NoteEvent: Sendable, Codable, Hashable {
         attack: Attack = .picked,
         gestures: [NoteGesture] = [],
         curve: [Double] = [],
-        strength: Double = 1
+        strength: Double = 1,
+        agreement: Double? = nil
     ) {
         self.start = start
         self.duration = duration
@@ -36,6 +40,45 @@ public struct NoteEvent: Sendable, Codable, Hashable {
         self.gestures = gestures
         self.curve = curve
         self.strength = strength
+        self.agreement = agreement
+    }
+
+    /// Worth checking by ear. On a solo with known notes this caught three
+    /// quarters of the wrong ones while pointing at a tenth of all notes.
+    public var isDoubtful: Bool {
+        agreement.map { $0 < 0.65 } ?? (strength < 0.6)
+    }
+
+    /// The pitch at the start, whatever fret it is written on.
+    public var sounding: Double {
+        let opening = curve.prefix(4).sorted()
+
+        return opening.isEmpty
+            ? Double(note.value)
+            : opening[opening.count / 2]
+    }
+
+    /// Whether both say the same thing starts at the same moment.
+    public func matches(
+        _ other: NoteEvent
+    ) -> Bool {
+        abs(start - other.start) <= 0.05
+            && abs(sounding - other.sounding) < 0.6
+    }
+
+    func heard(
+        by share: Double
+    ) -> NoteEvent {
+        NoteEvent(
+            start: start,
+            duration: duration,
+            note: note,
+            attack: attack,
+            gestures: gestures,
+            curve: curve,
+            strength: strength,
+            agreement: share
+        )
     }
 
     public var end: Double {

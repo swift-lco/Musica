@@ -19,9 +19,12 @@ extension SoloPage {
           return { kind, amount: value._0, rate: value.rate, depth: value.depth, start: g.start, duration: g.duration };
         });
         const bend = Math.max(0, ...gestures.filter(g => g.kind === 'bend' || g.kind === 'prebend').map(g => g.amount));
-        return { i, t: n.start, d: n.duration, m: n.note.value, curve: n.curve, legato: n.attack === 'legato', gestures, bend, strength: n.strength };
+        return { i, t: n.start, d: n.duration, m: n.note.value, curve: n.curve, legato: n.attack === 'legato', gestures, bend, strength: n.strength, agreement: n.agreement, doubtful: n.agreement == null ? n.strength < 0.6 : n.agreement < 0.65 };
       });
       const bass = D.bass.map(n => ({ t: n.start, d: n.duration, m: n.note.value }));
+
+      // May be missing from the notes: some readings hear them, most do not.
+      const candidates = D.candidates.map(n => ({ t: n.start, d: n.duration, m: n.note.value, curve: n.curve, agreement: n.agreement }));
 
       const phrases = D.phrases;
 
@@ -138,7 +141,7 @@ extension SoloPage {
         for (const n of notes) {
           if (n.t + n.d < from || n.t > to) continue;
           const c = color(n), active = state.t >= n.t && state.t < n.t + n.d;
-          g.globalAlpha = n.strength < 0.6 ? 0.5 : 1;
+          g.globalAlpha = n.doubtful ? 0.45 : 1;
           g.strokeStyle = c; g.lineWidth = active ? 5 : 3; g.lineJoin = 'round'; g.lineCap = 'round';
           g.beginPath(); n.curve.forEach((p, i) => { const px = x(n.t + (i + 0.5) / n.curve.length * n.d), py = y(p); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
           if (n.bend) { g.setLineDash([2, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(x(n.t), y(n.m)); g.lineTo(x(n.t + n.d), y(n.m)); g.stroke(); g.setLineDash([]); }
@@ -150,7 +153,7 @@ extension SoloPage {
             const py = line(s.position.string), px = x(n.t), label = String(s.position.fret);
             g.font = (active ? '700 16px' : '600 13px') + ' system-ui'; g.textAlign = 'left';
             const tw = g.measureText(label).width;
-            g.fillStyle = '#1c1f25'; g.globalAlpha = 1; g.fillRect(px - 1, py - 8, tw + 3, 17); g.globalAlpha = n.strength < 0.6 ? 0.6 : 1;
+            g.fillStyle = '#1c1f25'; g.globalAlpha = 1; g.fillRect(px - 1, py - 8, tw + 3, 17); g.globalAlpha = n.doubtful ? 0.55 : 1;
             g.fillStyle = active ? '#ffb454' : '#e8e6e1'; g.fillText(label, px, py + 1);
             g.font = '10px system-ui'; g.fillStyle = c; g.strokeStyle = c; g.lineWidth = 1.4;
             const end = x(n.t + n.d);
@@ -169,6 +172,13 @@ extension SoloPage {
             if (n.legato && ps && ps.position.string === s.position.string && ps.position.fret !== s.position.fret) { const sx = x(prev.t) + 6; g.beginPath(); g.moveTo(sx, py - 9); g.quadraticCurveTo((sx + px) / 2, py - 16, px + 4, py - 9); g.stroke(); }
           }
           g.font = '11px system-ui'; g.globalAlpha = 1;
+        }
+
+        for (const n of candidates) {
+          if (n.t + n.d < from || n.t > to) continue;
+          g.strokeStyle = '#ff7ab8'; g.lineWidth = 2; g.setLineDash([3, 4]); g.lineCap = 'butt';
+          g.beginPath(); n.curve.forEach((p, i) => { const px = x(n.t + (i + 0.5) / n.curve.length * n.d), py = y(p); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); g.setLineDash([]);
+          g.fillStyle = '#ff7ab8'; g.textAlign = 'left'; g.fillText(name(n.m) + '?', x(n.t), y(Math.max(...n.curve)) - 10);
         }
 
         for (const b of bass) { if (b.t + b.d < from || b.t > to) continue; g.fillStyle = '#5a6372'; g.fillRect(x(b.t), bassY - 9, Math.max(2, b.d * z - 1), 18); if (b.d * z > 15) { g.fillStyle = '#e8e6e1'; g.textAlign = 'left'; g.fillText(NAMES[b.m % 12], x(b.t) + 3, bassY + 1); } }
@@ -215,7 +225,7 @@ extension SoloPage {
           const s = step(n), b = bass.filter(b => b.t <= state.t + 0.02).pop();
           text = `<b>${name(n.m)}</b>` + (s ? `, string ${state.fingering.strings.length - s.position.string} fret ${s.position.fret}` : '') + (state.scale ? `, degree ${degree(n.m + Math.round(n.bend))}` : '') + (b ? `, over ${NAMES[b.m % 12]} in the bass` : '');
           for (const e of n.gestures) text += e.kind === 'bend' ? `, bend to ${name(n.m + Math.round(e.amount))} in ${e.duration.toFixed(2)} s` : e.kind === 'prebend' ? `, struck bent to ${name(n.m + Math.round(e.amount))}` : e.kind === 'release' ? ', let down' : e.kind === 'vibrato' ? `, vibrato ${e.rate.toFixed(1)} per second, ${Math.round(e.depth)} cents wide` : `, slide to ${name(e.amount.value)}`;
-          if (n.strength < 0.6) text += ' (weak evidence)';
+          if (n.doubtful) text += ' (doubtful, check by ear)';
         }
         if (text !== shown && (text || !state.playing)) { $('now').innerHTML = text; shown = text; }
       };
@@ -279,7 +289,8 @@ extension SoloPage {
           D.title + ', ' + exact(m.start) + ' to ' + exact(m.end) + ' (' + m.start.toFixed(3) + ' to ' + m.end.toFixed(3) + ' s in the solo)',
           link,
           'Fingering: ' + f.tuning + ', ' + f.preference,
-          ...(heard.length ? heard.map(n => ['note ' + (n.i + 1), exact(n.t), n.d.toFixed(3) + ' s', name(n.m), place(n), n.legato ? 'legato' : 'picked', ...n.gestures.map(gesture), 'evidence ' + n.strength.toFixed(2)].join(' | ')) : ['no notes']),
+          ...(heard.length ? heard.map(n => ['note ' + (n.i + 1), exact(n.t), n.d.toFixed(3) + ' s', name(n.m), place(n), n.legato ? 'legato' : 'picked', ...n.gestures.map(gesture), 'evidence ' + n.strength.toFixed(2), ...(n.agreement == null ? [] : ['agreement ' + Math.round(n.agreement * 100) + '%'])].join(' | ')) : ['no notes']),
+          ...candidates.filter(n => inside(n, m)).map(n => ['maybe missing', exact(n.t), n.d.toFixed(3) + ' s', name(n.m), 'agreement ' + Math.round(n.agreement * 100) + '%'].join(' | ')),
           ...(under.length ? ['Bass: ' + under.map(n => NAMES[n.m % 12] + ' ' + exact(n.t)).join(', ')] : []),
         ].join('\n');
       };

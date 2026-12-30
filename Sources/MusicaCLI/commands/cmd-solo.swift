@@ -19,12 +19,20 @@ enum SoloCommand: ParsedArgumentCommand {
         let to = try Clock.seconds(options.to)
         let origin = try Clock.seconds(options.origin) ?? from
 
-        let guitar = try await line(
-            in: options.guitar,
+        let recording = try await Recording.read(
+            options.guitar,
             from: from,
-            to: to,
-            standard: standard,
-            tracking: .guitar
+            to: to
+        )
+        var tracking = PitchTrackingOptions.guitar
+
+        tracking.standard = standard
+
+        let guitar = try LineReader(
+            tracking: tracking
+        ).read(
+            samples: recording.samples,
+            sampleRate: recording.sampleRate
         )
         var bass: [NoteEvent] = []
 
@@ -35,7 +43,7 @@ enum SoloCommand: ParsedArgumentCommand {
                 to: to,
                 standard: standard,
                 tracking: .bass
-            ).notes
+            )
         }
 
         let transcription = SoloTranscription(
@@ -43,7 +51,8 @@ enum SoloCommand: ParsedArgumentCommand {
             origin: origin,
             duration: guitar.duration,
             notes: guitar.notes,
-            bass: bass
+            bass: bass,
+            candidates: guitar.candidates
         )
         let report = try SoloReport(
             transcription,
@@ -52,7 +61,10 @@ enum SoloCommand: ParsedArgumentCommand {
         )
 
         print(
-            SoloSummary(report: report).text
+            SoloSummary(
+                report: report,
+                changes: guitar.changes
+            ).text
         )
 
         if let page = options.output {
@@ -101,7 +113,7 @@ enum SoloCommand: ParsedArgumentCommand {
         to: Double?,
         standard: PitchStandard,
         tracking: PitchTrackingOptions
-    ) async throws -> (notes: [NoteEvent], duration: Double) {
+    ) async throws -> [NoteEvent] {
         let recording = try await Recording.read(
             path,
             from: from,
@@ -118,10 +130,7 @@ enum SoloCommand: ParsedArgumentCommand {
             sampleRate: recording.sampleRate
         )
 
-        return (
-            NoteTranscriber().transcribe(track),
-            track.duration
-        )
+        return NoteTranscriber().transcribe(track)
     }
 
     private static func write(

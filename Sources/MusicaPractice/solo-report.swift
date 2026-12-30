@@ -34,6 +34,7 @@ public struct SoloReport: Sendable, Codable {
     public let duration: Double
     public let notes: [NoteEvent]
     public let bass: [NoteEvent]
+    public let candidates: [NoteEvent]
     public let phrases: [SoloPhrase]
     public let keys: [KeyEstimate]
     public let sections: [KeySection]
@@ -58,6 +59,7 @@ public struct SoloReport: Sendable, Codable {
         self.duration = transcription.duration
         self.notes = notes
         self.bass = bass
+        self.candidates = transcription.candidates
         self.phrases = SoloPhrase.phrases(of: notes)
         self.keys = Array(
             estimator.estimates(

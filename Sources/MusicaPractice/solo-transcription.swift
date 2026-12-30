@@ -9,18 +9,22 @@ public struct SoloTranscription: Sendable, Codable {
     public let duration: Double
     public let notes: [NoteEvent]
     public let bass: [NoteEvent]
+    /// Notes that may be missing: heard in several readings, but not in most.
+    public let candidates: [NoteEvent]
 
     public init(
         title: String,
         origin: Double,
         duration: Double,
         notes: [NoteEvent],
-        bass: [NoteEvent]
+        bass: [NoteEvent],
+        candidates: [NoteEvent] = []
     ) {
         self.title = title
         self.origin = origin
         self.duration = duration
         self.notes = notes
         self.bass = bass
+        self.candidates = candidates
     }
 }

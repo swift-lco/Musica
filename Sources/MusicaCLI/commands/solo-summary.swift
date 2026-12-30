@@ -4,6 +4,7 @@ import MusicaPractice
 
 struct SoloSummary {
     let report: SoloReport
+    let changes: [LineRefiner.Change]
 
     var text: String {
         var lines = [
@@ -39,6 +40,19 @@ struct SoloSummary {
             )
         }
 
+        lines += ["", "changed after checking against the recording"]
+        lines += changes.sorted { $0.start < $1.start }.map { change in
+            "  \(clock(change.start)) - \(clock(change.end))  \(names(change.before)) -> \(names(change.after))"
+        }
+        lines += ["", "check by ear (share of readings that agree)"]
+        lines += report.notes.filter(\.isDoubtful).map {
+            "  \(clock($0.start))  \($0.note.name)  \(decimal(($0.agreement ?? 0) * 100, 0))%"
+        }
+        lines += ["", "may be missing"]
+        lines += report.candidates.map {
+            "  \(clock($0.start))  \($0.note.name)  \(decimal(($0.agreement ?? 0) * 100, 0))%"
+        }
+
         return lines.joined(separator: "\n")
     }
 }
@@ -54,6 +68,14 @@ private extension SoloSummary {
         case .vibrato(let rate, let depth): return "vibrato \(decimal(rate, 1)) Hz \(Int(depth)) cents"
         case .slide(let note): return "slide to \(note.name)"
         }
+    }
+
+    func names(
+        _ notes: [NoteEvent]
+    ) -> String {
+        notes.isEmpty
+            ? "nothing"
+            : notes.map(\.note.name).joined(separator: " ")
     }
 
     func clock(
