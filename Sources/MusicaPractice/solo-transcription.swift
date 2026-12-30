@@ -1,0 +1,26 @@
+import Musica
+
+/// A lead line and its bass as notes in time: what a practice page is made
+/// from, and all that has to be kept of a recording.
+public struct SoloTranscription: Sendable, Codable {
+    public let title: String
+    /// Time in the original recording at which the solo starts.
+    public let origin: Double
+    public let duration: Double
+    public let notes: [NoteEvent]
+    public let bass: [NoteEvent]
+
+    public init(
+        title: String,
+        origin: Double,
+        duration: Double,
+        notes: [NoteEvent],
+        bass: [NoteEvent]
+    ) {
+        self.title = title
+        self.origin = origin
+        self.duration = duration
+        self.notes = notes
+        self.bass = bass
+    }
+}

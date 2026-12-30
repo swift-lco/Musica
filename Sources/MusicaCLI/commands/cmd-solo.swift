@@ -1,6 +1,7 @@
 import Arguments
 import Foundation
 import Musica
+import MusicaPractice
 import Writers
 
 /// Transcribes a lead line and writes a page to practise it with.
@@ -37,14 +38,17 @@ enum SoloCommand: ParsedArgumentCommand {
             ).notes
         }
 
-        let report = try SoloReport(
+        let transcription = SoloTranscription(
             title: options.title ?? "Solo",
             origin: origin,
-            audioOffset: from,
-            audio: options.play.map(SoloReport.Audio.init),
             duration: guitar.duration,
             notes: guitar.notes,
             bass: bass
+        )
+        let report = try SoloReport(
+            transcription,
+            audio: options.play.map(audio),
+            audioOffset: from
         )
 
         print(
@@ -63,15 +67,32 @@ enum SoloCommand: ParsedArgumentCommand {
             let encoder = JSONEncoder()
 
             encoder.outputFormatting = [
-                .prettyPrinted,
                 .sortedKeys,
             ]
             try write(
-                String(decoding: try encoder.encode(report), as: UTF8.self),
+                String(decoding: try encoder.encode(transcription), as: UTF8.self),
                 to: json
             )
             print("json: \(json)")
         }
+    }
+
+    private static func audio(
+        _ pair: String
+    ) throws -> SoloReport.Audio {
+        let parts = pair.split(
+            separator: "=",
+            maxSplits: 1
+        )
+
+        guard parts.count == 2 else {
+            throw SoloError.invalid_audio(pair)
+        }
+
+        return SoloReport.Audio(
+            name: String(parts[0]),
+            path: String(parts[1])
+        )
     }
 
     private static func line(
@@ -208,7 +229,7 @@ struct SoloOptions: Sendable, ArgumentParsed {
         @Opt("output", short: "o", help: "Write the practice page here; in the folder by default.")
         var output: String?
 
-        @Opt("json", help: "Write the transcription here.")
+        @Opt("json", help: "Write the notes here, for a page made elsewhere.")
         var json: String?
 
         init() {}

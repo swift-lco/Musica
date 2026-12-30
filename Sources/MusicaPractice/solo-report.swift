@@ -1,69 +1,64 @@
 import Foundation
 import Musica
 
-struct SoloReport: Sendable, Codable {
-    struct Audio: Sendable, Codable {
-        let name: String
-        let path: String
+/// A transcription with what follows from it: phrases, key, fingerings.
+public struct SoloReport: Sendable, Codable {
+    /// A recording the page can play. A relative path is relative to it.
+    public struct Audio: Sendable, Codable {
+        public let name: String
+        public let path: String
 
-        init(
-            _ pair: String
-        ) throws {
-            let parts = pair.split(
-                separator: "=",
-                maxSplits: 1
-            )
-
-            guard parts.count == 2 else {
-                throw SoloError.invalid_audio(pair)
-            }
-
-            self.name = String(parts[0])
-            self.path = String(parts[1])
+        public init(
+            name: String,
+            path: String
+        ) {
+            self.name = name
+            self.path = path
         }
     }
 
-    struct Fingering: Sendable, Codable {
-        let tuning: String
-        let preference: FretPlacer.Preference
-        let strings: [MidiNote]
-        let frets: Int
-        let placement: FretPlacement
+    public struct Fingering: Sendable, Codable {
+        public let tuning: String
+        public let preference: FretPlacer.Preference
+        public let strings: [MidiNote]
+        public let frets: Int
+        public let placement: FretPlacement
         /// Notes this tuning cannot reach.
-        let missing: Int
+        public let missing: Int
     }
 
-    let title: String
-    let origin: Double
-    let audioOffset: Double
-    let audio: [Audio]
-    let duration: Double
-    let notes: [NoteEvent]
-    let bass: [NoteEvent]
-    let keys: [KeyEstimate]
-    let sections: [KeySection]
+    public let title: String
+    public let origin: Double
+    public let audioOffset: Double
+    public let audio: [Audio]
+    public let duration: Double
+    public let notes: [NoteEvent]
+    public let bass: [NoteEvent]
+    public let phrases: [SoloPhrase]
+    public let keys: [KeyEstimate]
+    public let sections: [KeySection]
     /// Median distance of steady notes from the reference pitch, in cents.
-    let detune: Double
-    let fingerings: [Fingering]
+    public let detune: Double
+    public let fingerings: [Fingering]
 
-    init(
-        title: String,
-        origin: Double,
-        audioOffset: Double,
-        audio: [Audio],
-        duration: Double,
-        notes: [NoteEvent],
-        bass: [NoteEvent]
+    public init(
+        _ transcription: SoloTranscription,
+        audio: [Audio] = [],
+        audioOffset: Double = 0
     ) throws {
         let estimator = KeyEstimator()
 
-        self.title = title
-        self.origin = origin
+        let notes = transcription.notes
+        let bass = transcription.bass
+
+        self.title = transcription.title
+        self.origin = transcription.origin
         self.audioOffset = audioOffset
         self.audio = audio
-        self.duration = duration
+        self.duration = transcription.duration
         self.notes = notes
         self.bass = bass
+        self.phrases = SoloPhrase.phrases(of: notes)
         self.keys = Array(
             estimator.estimates(
                 PitchClassProfile(

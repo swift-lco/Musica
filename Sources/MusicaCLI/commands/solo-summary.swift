@@ -1,5 +1,6 @@
 import Foundation
 import Musica
+import MusicaPractice
 
 struct SoloSummary {
     let report: SoloReport

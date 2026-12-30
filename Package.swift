@@ -17,6 +17,10 @@ let package = Package(
             name: "MusicaSeparation",
             targets: ["MusicaSeparation"]
         ),
+        .library(
+            name: "MusicaPractice",
+            targets: ["MusicaPractice"]
+        ),
         .executable(
             name: "tuner",
             targets: ["tuner"]
@@ -39,6 +43,12 @@ let package = Package(
             name: "Musica",
         ),
         .target(
+            name: "MusicaPractice",
+            dependencies: [
+                "Musica",
+            ],
+        ),
+        .target(
             name: "MusicaSeparation",
         ),
         .executableTarget(
@@ -56,6 +66,7 @@ let package = Package(
             name: "musica",
             dependencies: [
                 "Musica",
+                "MusicaPractice",
                 "MusicaSeparation",
                 .product(name: "MediaCore", package: "Media"),
                 .product(name: "MediaAV", package: "Media"),

@@ -1,9 +1,11 @@
 extension SoloPage {
-    static let script = #"""
+    /// Does nothing on a page without a solo.
+    public static let script = #"""
     (() => {
       'use strict';
-      const D = JSON.parse(document.getElementById('data').textContent);
-      const $ = id => document.getElementById(id);
+      const $ = id => document.getElementById('solo-' + id);
+      if (!$('data')) return;
+      const D = JSON.parse($('data').textContent);
       const NAMES = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
       const COLORS = ['#e8705f','#e0a13c','#c9cf52','#5fc98a','#5aaef0','#c08cf5'];
       const STEPS = { major:[0,2,4,5,7,9,11], minor:[0,2,3,5,7,8,10], dorian:[0,2,3,5,7,9,10], mixolydian:[0,2,4,5,7,9,10], phrygian:[0,1,3,5,7,8,10], lydian:[0,2,4,6,7,9,11], 'harmonic minor':[0,2,3,5,7,8,11] };
@@ -21,35 +23,46 @@ extension SoloPage {
       });
       const bass = D.bass.map(n => ({ t: n.start, d: n.duration, m: n.note.value }));
 
-      // A phrase ends where the line rests.
-      const phrases = [];
-      for (const n of notes) {
-        const last = phrases[phrases.length - 1];
-        const rest = last ? n.t - last.end : 9;
-        if (!last || rest > 0.3 || (rest > 0.1 && last.end - last.start > 6)) phrases.push({ start: n.t, end: n.t + n.d });
-        else last.end = n.t + n.d;
-      }
+      const phrases = D.phrases;
 
       const state = { t: 0, playing: false, loop: false, phrase: null, rate: 1, zoom: 190, synth: false, fingering: D.fingerings[0], scale: null, neck: 'phrase' };
 
       // Sound
       const audio = new Audio();
       audio.preload = 'auto';
-      let silent = D.audio.length === 0, wall = 0, context, oscillator, gain;
+      let silent = true, wall = 0, context, oscillator, gain;
       D.audio.forEach((a, i) => $('source').add(new Option(a.name, i)));
       $('source').add(new Option('nothing', 'none'));
-      const pick = () => {
+      // A served recording is fetched whole, so that seeking and looping do
+      // not depend on the server answering range requests.
+      const loaded = {};
+      const address = async v => {
+        const path = D.audio[v].path.split('/').map(encodeURIComponent).join('/');
+        if (location.protocol === 'file:') return path;
+        if (!loaded[v]) {
+          const answer = await fetch(path);
+          if (!answer.ok) throw new Error(path + ' (' + answer.status + ')');
+          loaded[v] = URL.createObjectURL(await answer.blob());
+        }
+        return loaded[v];
+      };
+      const failed = what => { $('now').textContent = 'The audio file could not be opened: ' + what; play(false); silent = true; $('source').value = 'none'; };
+      const pick = async () => {
         const v = $('source').value;
-        silent = v === 'none';
         const was = state.playing;
         audio.pause();
-        if (!silent) {
-          audio.src = D.audio[v].path.split('/').map(encodeURIComponent).join('/');
+        silent = true;
+        if (v !== 'none') {
+          let source;
+          try { source = await address(v); } catch (e) { if ($('source').value === v) failed(e.message); return; }
+          if ($('source').value !== v) return;
+          silent = false;
+          audio.src = source;
           audio.preservesPitch = true;
-          audio.addEventListener('loadedmetadata', () => { audio.currentTime = D.audioOffset + state.t; audio.playbackRate = state.rate; if (was) audio.play(); }, { once: true });
+          audio.addEventListener('loadedmetadata', () => { audio.currentTime = D.audioOffset + state.t; audio.playbackRate = state.rate; if (was && state.playing) audio.play(); }, { once: true });
         }
       };
-      audio.addEventListener('error', () => { $('now').textContent = 'The audio file could not be opened: ' + decodeURIComponent(audio.src); silent = true; $('source').value = 'none'; });
+      audio.addEventListener('error', () => failed(decodeURIComponent(audio.src)));
       const seek = t => { state.t = Math.min(D.duration, Math.max(0, t)); if (!silent && audio.readyState) audio.currentTime = D.audioOffset + state.t; };
       const play = on => {
         state.playing = on;
@@ -245,7 +258,7 @@ extension SoloPage {
       $('roll').onpointermove = e => { if (grab) seek(grab.t - (e.clientX - grab.x) / state.zoom); };
       $('roll').onpointerup = $('roll').onpointercancel = () => { grab = null; $('roll').classList.remove('drag'); };
       addEventListener('keydown', e => {
-        if (e.target.tagName === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.target.matches('select, textarea, [contenteditable], input:not([type=range])') || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.key === ' ') { if (e.target.tagName === 'BUTTON') e.target.blur(); play(!state.playing); }
         else if (e.target.tagName === 'INPUT') return;
         else if (e.key === 'ArrowLeft') seek(state.t - 0.5);
@@ -256,9 +269,10 @@ extension SoloPage {
         else return;
         e.preventDefault();
       });
-      const at = parseFloat(location.hash.slice(1));
-      if (at) state.t = at;
-      if (!silent) pick();
+      const start = () => { const at = parseFloat(location.hash.slice(1)); if (at >= 0) { seek(at); state.phrase = phraseAt(state.t); } };
+      addEventListener('hashchange', start);
+      start();
+      if (D.audio.length) pick();
       frame();
     })();
     """#
