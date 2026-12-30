@@ -25,7 +25,7 @@ extension SoloPage {
 
       const phrases = D.phrases;
 
-      const state = { t: 0, playing: false, loop: false, phrase: null, rate: 1, zoom: 190, synth: false, fingering: D.fingerings[0], scale: null, neck: 'phrase' };
+      const state = { t: 0, playing: false, loop: false, phrase: null, rate: 1, zoom: 190, synth: false, fingering: D.fingerings[0], scale: null, neck: 'phrase', marking: false, mark: null };
 
       // Sound
       const audio = new Audio();
@@ -107,13 +107,17 @@ extension SoloPage {
         const [g, w, h] = fit($('overview')), x = t => t / D.duration * w, y = m => h - 5 - (m - LOW) / (HIGH - LOW) * (h - 10), p = phraseAt(state.t);
         phrases.forEach((q, i) => { g.fillStyle = q === (state.loop ? state.phrase : p) ? '#ffb45433' : i % 2 ? '#ffffff0c' : '#ffffff05'; g.fillRect(x(q.start), 0, Math.max(2, x(q.end) - x(q.start)), h); });
         for (const n of notes) { g.fillStyle = color(n); g.fillRect(x(n.t), y(n.m + n.bend) - 1, Math.max(1.5, x(n.d) - 0.5), 2.5); }
+        if (state.mark) { g.fillStyle = '#7fd4ff55'; g.fillRect(x(state.mark.start), 0, Math.max(2, x(state.mark.end) - x(state.mark.start)), h); }
         g.fillStyle = '#ffb454'; g.fillRect(x(state.t) - 1, 0, 2, h);
       };
 
+      // Where the last frame drew things: what a click on the map hits.
+      let view = null;
       const roll = () => {
         const [g, w, h] = fit($('roll')), z = state.zoom, left = 46, now = left + (w - left) * 0.3;
         const tabTop = h - 176, tabGap = 19, bassY = h - 28, top = 10, bottom = tabTop - 30;
         const x = t => now + (t - state.t) * z, y = m => bottom - (m - LOW) / (HIGH - LOW) * (bottom - top);
+        view = { left, now, z, y, line: s => line(s) };
         const from = state.t - (now - left) / z - 1, to = state.t + (w - now) / z + 0.2;
         g.font = '11px system-ui'; g.textBaseline = 'middle';
         const row = (bottom - top) / (HIGH - LOW);
@@ -123,6 +127,8 @@ extension SoloPage {
         }
         for (let t = Math.max(0, Math.ceil(from)); t < Math.min(to, D.duration); t++) { g.fillStyle = '#ffffff12'; g.fillRect(x(t), top, 1, h - top); g.fillStyle = '#9a9ea8'; g.textAlign = 'left'; g.fillText(clockText(t).replace(/\.0$/, ''), x(t) + 3, tabTop - 17); }
         if (state.loop && state.phrase) { g.fillStyle = '#ffb45414'; g.fillRect(x(state.phrase.start), top, (state.phrase.end - state.phrase.start) * z, h); }
+
+        if (state.mark) { const a = x(state.mark.start), b = x(state.mark.end); g.fillStyle = '#7fd4ff22'; g.fillRect(a, top, Math.max(2, b - a), h); g.fillStyle = '#7fd4ff'; g.fillRect(a - 1, top, 1.5, h); g.fillRect(b, top, 1.5, h); }
 
         // Tab lines
         const strings = state.fingering.strings.length, line = s => tabTop + (strings - 1 - s) * tabGap;
@@ -236,7 +242,7 @@ extension SoloPage {
       const scale = () => { const k = D.keys[$('scale').value]; state.scale = k ? { tonic: k.scale.tonic.semitone, mode: k.scale.mode } : null; };
       scale();
       const jump = by => { const p = phraseAt(state.t), i = phrases.indexOf(p), q = phrases[Math.min(phrases.length - 1, Math.max(0, by < 0 && state.t > p.start + 0.6 ? i : i + by))]; state.phrase = q; seek(q.start - 0.05); };
-      const loop = () => { state.loop = !state.loop; state.phrase = phraseAt(state.t); $('loop').setAttribute('aria-pressed', state.loop); };
+      const loop = () => { state.loop = !state.loop; state.phrase = state.mark && state.mark.end - state.mark.start > 0.05 ? state.mark : phraseAt(state.t); $('loop').setAttribute('aria-pressed', state.loop); };
       const speed = v => { state.rate = Math.min(1, Math.max(0.25, v)); $('speed').value = state.rate; $('rate').textContent = Math.round(state.rate * 100) + '%'; audio.playbackRate = state.rate; };
 
       $('about').textContent = (D.keys[0] ? NAMES[D.keys[0].scale.tonic.semitone] + ' ' + D.keys[0].scale.mode + ', ' : '') + notes.length + ' notes, ' + phrases.length + ' phrases, tuned ' + (D.detune >= 0 ? '+' : '') + Math.round(D.detune) + ' cents';
@@ -252,23 +258,108 @@ extension SoloPage {
       $('scale').onchange = scale;
       $('neckmode').onchange = e => { state.neck = e.target.value; };
       $('overview').onclick = e => { seek(e.offsetX / $('overview').clientWidth * D.duration); state.phrase = phraseAt(state.t); };
+
+      // Marking: a note or a stretch, to copy with its exact times.
+      const exact = t => { t = Math.round(Math.max(0, t + D.origin) * 1000); return Math.floor(t / 60000) + ':' + String(Math.floor(t % 60000 / 1000)).padStart(2, '0') + '.' + String(t % 1000).padStart(3, '0'); };
+      const inside = (n, m) => n.t < m.end - 0.001 && n.t + n.d > m.start + 0.001;
+      const mark = (a, b) => {
+        state.mark = a === null ? null : { start: Math.max(0, Math.min(a, b)), end: Math.min(D.duration, Math.max(a, b)) };
+        const m = state.mark, found = m ? notes.filter(n => inside(n, m)) : [];
+        $('marked').textContent = !m ? 'Click a note to mark it.' : 'Marked ' + exact(m.start) + ' to ' + exact(m.end) + ', ' + (found.length === 1 ? 'note ' + (found[0].i + 1) + ', ' + name(found[0].m) : found.length ? 'notes ' + (found[0].i + 1) + ' to ' + (found[found.length - 1].i + 1) : 'no notes');
+        $('copy').disabled = $('clear').disabled = !m;
+        $('copy').textContent = 'Copy';
+      };
+      const markText = () => {
+        const m = state.mark, f = state.fingering;
+        const gesture = e => ({ bend: () => 'bend +' + e.amount.toFixed(2), prebend: () => 'prebend +' + e.amount.toFixed(2), release: () => 'release to +' + e.amount.toFixed(2), vibrato: () => 'vibrato ' + e.rate.toFixed(1) + ' Hz ' + Math.round(e.depth) + ' cents', slide: () => 'slide to ' + name(e.amount.value) })[e.kind]() + ' at +' + e.start.toFixed(3) + ' s for ' + e.duration.toFixed(3) + ' s';
+        const place = n => { const s = step(n); return s ? 'string ' + (f.strings.length - s.position.string) + ' fret ' + s.position.fret : 'no place'; };
+        const link = location.href.split('#')[0] + '#' + m.start.toFixed(3) + '-' + m.end.toFixed(3);
+        const heard = notes.filter(n => inside(n, m)), under = bass.filter(n => inside(n, m));
+        return [
+          D.title + ', ' + exact(m.start) + ' to ' + exact(m.end) + ' (' + m.start.toFixed(3) + ' to ' + m.end.toFixed(3) + ' s in the solo)',
+          link,
+          'Fingering: ' + f.tuning + ', ' + f.preference,
+          ...(heard.length ? heard.map(n => ['note ' + (n.i + 1), exact(n.t), n.d.toFixed(3) + ' s', name(n.m), place(n), n.legato ? 'legato' : 'picked', ...n.gestures.map(gesture), 'evidence ' + n.strength.toFixed(2)].join(' | ')) : ['no notes']),
+          ...(under.length ? ['Bass: ' + under.map(n => NAMES[n.m % 12] + ' ' + exact(n.t)).join(', ')] : []),
+        ].join('\n');
+      };
+      const copied = () => { $('copy').textContent = 'Copied'; };
+      const copy = async () => {
+        if (!state.mark) return;
+        try { await navigator.clipboard.writeText(markText()); copied(); }
+        catch { document.execCommand('copy'); }
+      };
+      // Also ⌘C, unless text on the page is selected.
+      document.addEventListener('copy', e => {
+        if (!state.mark || String(getSelection()) || e.target.matches && e.target.matches('input, textarea')) return;
+        e.clipboardData.setData('text/plain', markText()); e.preventDefault(); copied();
+      });
+      const timeAt = e => state.t + (e.offsetX - view.now) / view.z;
+      const noteUnder = e => {
+        if (!view || e.offsetX < view.left) return null;
+        const t = timeAt(e), slack = 6 / view.z;
+        let best = null, nearest = 10;
+        for (const n of notes) {
+          const s = step(n), off = Math.max(n.t - t, t - n.t - n.d, 0);
+          if (off <= slack) { const d = Math.abs(e.offsetY - view.y(pitchAt(n, t))) + off * view.z / 2; if (d < nearest) { nearest = d; best = n; } }
+          // A fret number is wider than a short note.
+          if (s && t > n.t - slack && t < Math.max(n.t + n.d, n.t + 18 / view.z)) { const d = Math.abs(e.offsetY - view.line(s.position.string)) + (t > n.t + n.d ? 1 : 0); if (d < nearest) { nearest = d; best = n; } }
+        }
+        return best;
+      };
+      const marking = on => { state.marking = on; $('mark').setAttribute('aria-pressed', on); $('roll').classList.toggle('marking', on); };
       let grab = null;
-      $('roll').onpointerdown = e => { grab = { x: e.clientX, t: state.t }; $('roll').setPointerCapture(e.pointerId); $('roll').classList.add('drag'); };
-      $('roll').onpointermove = e => { if (grab) seek(grab.t - (e.clientX - grab.x) / state.zoom); };
-      $('roll').onpointerup = $('roll').onpointercancel = () => { grab = null; $('roll').classList.remove('drag'); };
+      $('roll').onpointerdown = e => {
+        if (e.button) return;
+        const marks = state.marking || e.shiftKey;
+        // The map stands still while a stretch is marked.
+        if (marks && state.playing) play(false);
+        grab = { x: e.clientX, t: state.t, at: timeAt(e), marks, moved: false };
+        $('roll').setPointerCapture(e.pointerId);
+        if (!marks) $('roll').classList.add('drag');
+      };
+      $('roll').onpointermove = e => {
+        if (!grab) return;
+        if (Math.abs(e.clientX - grab.x) > 3) grab.moved = true;
+        if (!grab.moved) return;
+        if (grab.marks) mark(grab.at, timeAt(e)); else seek(grab.t - (e.clientX - grab.x) / state.zoom);
+      };
+      $('roll').onpointerup = e => {
+        if (grab && !grab.moved) {
+          const n = noteUnder(e), m = state.mark;
+          if (n && e.shiftKey && m) mark(Math.min(m.start, n.t), Math.max(m.end, n.t + n.d));
+          else if (n) mark(n.t, n.t + n.d);
+          else mark(null);
+        }
+        grab = null; $('roll').classList.remove('drag');
+      };
+      $('roll').onpointercancel = () => { grab = null; $('roll').classList.remove('drag'); };
+      // Shift would select the page's text up to here.
+      $('roll').onmousedown = e => { if (e.shiftKey) e.preventDefault(); };
+      $('mark').onclick = () => marking(!state.marking);
+      $('copy').onclick = copy;
+      $('clear').onclick = () => mark(null);
+      const rewind = () => { seek(0); state.phrase = phraseAt(0); };
+      $('rewind').onclick = rewind;
+      // Give the keys back to the player once a choice is made.
+      for (const s of document.querySelectorAll('.solo select')) s.addEventListener('change', () => s.blur());
       addEventListener('keydown', e => {
         if (e.target.matches('select, textarea, [contenteditable], input:not([type=range])') || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.key === ' ') { if (e.target.tagName === 'BUTTON') e.target.blur(); play(!state.playing); }
         else if (e.target.tagName === 'INPUT') return;
         else if (e.key === 'ArrowLeft') seek(state.t - 0.5);
         else if (e.key === 'ArrowRight') seek(state.t + 0.5);
+        else if (e.key === 'Home') rewind();
+        else if (e.key === 'm' || e.key === 'M') marking(!state.marking);
+        else if (e.key === 'Escape' && state.mark) mark(null);
         else if (e.key === 'l' || e.key === 'L') loop();
         else if (e.key === '[') speed(state.rate - 0.05);
         else if (e.key === ']') speed(state.rate + 0.05);
         else return;
         e.preventDefault();
       });
-      const start = () => { const at = parseFloat(location.hash.slice(1)); if (at >= 0) { seek(at); state.phrase = phraseAt(state.t); } };
+      // `#12.3` is a moment, `#12.3-14.8` a marked stretch.
+      const start = () => { const at = /^#(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?$/.exec(location.hash); if (!at) return; if (at[2]) mark(+at[1], +at[2]); seek(+at[1]); state.phrase = phraseAt(state.t); };
       addEventListener('hashchange', start);
       start();
       if (D.audio.length) pick();
