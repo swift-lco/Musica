@@ -17,11 +17,17 @@ let package = Package(
             name: "tuner",
             targets: ["tuner"]
         ),
+        .executable(
+            name: "musica",
+            targets: ["musica"]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/swift-lco/Capture.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Terminal.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Arguments.git", branch: "master"),
+        .package(url: "https://github.com/swift-lco/Media.git", branch: "master"),
+        .package(url: "https://github.com/swift-lco/Writers.git", branch: "master"),
     ],
     targets: [
         .target(
@@ -37,6 +43,17 @@ let package = Package(
                 // .product(name: "Methods", package: "Methods"),
             ],
             path: "Sources/TunerCLI",
+        ),
+        .executableTarget(
+            name: "musica",
+            dependencies: [
+                "Musica",
+                .product(name: "MediaCore", package: "Media"),
+                .product(name: "MediaAV", package: "Media"),
+                .product(name: "Arguments", package: "Arguments"),
+                .product(name: "Writers", package: "Writers"),
+            ],
+            path: "Sources/MusicaCLI",
         ),
     ]
 )

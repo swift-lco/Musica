@@ -13,6 +13,17 @@ public enum PitchMath {
         )
     }
 
+    /// Frequency of a pitch between notes, such as a string mid-bend.
+    public static func frequency(
+        forPitch pitch: Double,
+        standard: PitchStandard = .standard
+    ) -> Double {
+        standard.a4 * pow(
+            2,
+            (pitch - Double(MidiNote.a4.value)) / 12
+        )
+    }
+
     public static func midiValue(
         for frequency: Double,
         standard: PitchStandard = .standard

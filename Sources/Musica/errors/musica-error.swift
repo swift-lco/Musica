@@ -11,6 +11,13 @@ public enum MusicaError: Error, Sendable, LocalizedError, CustomStringConvertibl
     case invalidThreshold(Double)
     case invalidRMSGate(Float)
     case invalidRingCapacity(Int)
+    case invalidPitchRange(
+        lowest: MidiNote,
+        highest: MidiNote
+    )
+    case unknownNote(String)
+    case invalidTuning(String)
+    case unplayable(MidiNote)
 
     public var errorDescription: String? {
         description
@@ -41,6 +48,21 @@ public enum MusicaError: Error, Sendable, LocalizedError, CustomStringConvertibl
 
         case .invalidRingCapacity(let value):
             return "Invalid sample ring capacity: \(value)."
+
+        case .invalidPitchRange(
+            let lowest,
+            let highest
+        ):
+            return "Invalid pitch range: \(lowest.name)-\(highest.name)."
+
+        case .unknownNote(let value):
+            return "Unknown note: \(value)."
+
+        case .invalidTuning(let value):
+            return "Unknown tuning: \(value)."
+
+        case .unplayable(let note):
+            return "\(note.name) is outside the fretboard in this tuning."
         }
     }
 }

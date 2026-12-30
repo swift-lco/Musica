@@ -1,5 +1,5 @@
 {
-  "originHash" : "58d0143e7c130a92d19fdbc9cf0eb4324e28f2febcaba86bac2fa298f02654fb",
+  "originHash" : "6a0d2dc3bc1c8eef414031253ef1e3e51a892a990ecffe4edfbb26004e32465e",
   "pins" : [
     {
       "identity" : "ansi",
@@ -209,6 +209,15 @@
       }
     },
     {
+      "identity" : "readers",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swift-lco/Readers.git",
+      "state" : {
+        "branch" : "master",
+        "revision" : "152a3cdee560309a1d389a11e91e42fc340728a4"
+      }
+    },
+    {
       "identity" : "reporting",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swift-lco/Reporting.git",
@@ -287,6 +296,15 @@
       "state" : {
         "branch" : "master",
         "revision" : "a413eefcae70a58c0d620ee483e96fcad53b82c4"
+      }
+    },
+    {
+      "identity" : "writers",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swift-lco/Writers.git",
+      "state" : {
+        "branch" : "master",
+        "revision" : "7b143afba9b3d32ba0735e80ac45c3dbc51a7468"
       }
     }
   ],

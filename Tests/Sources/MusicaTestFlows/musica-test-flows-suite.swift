@@ -6,5 +6,8 @@ enum MusicaFlowSuite {
         detectionFlow,
         bufferFlow,
         stabilityFlow,
+        transcriptionFlow,
+        harmonyFlow,
+        fretboardFlow,
     ])
 }

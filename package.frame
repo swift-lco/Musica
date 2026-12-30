@@ -1,7 +1,7 @@
 import Executable;
 
 let package: Package = .{
-    .deploy = .{ .products = ["tuner"] },
+    .deploy = .{ .products = ["tuner", "musica"] },
     .distribute = .{
         .products = ["tuner"],
         .summary = "Tuner: tunes a guitar or bass through the microphone",
