@@ -49,17 +49,16 @@ extension SoloPage {
       const failed = what => { $('now').textContent = 'The audio file could not be opened: ' + what; play(false); silent = true; $('source').value = 'none'; };
       const pick = async () => {
         const v = $('source').value;
-        const was = state.playing;
         audio.pause();
         silent = true;
         if (v !== 'none') {
           let source;
           try { source = await address(v); } catch (e) { if ($('source').value === v) failed(e.message); return; }
           if ($('source').value !== v) return;
-          silent = false;
           audio.src = source;
           audio.preservesPitch = true;
-          audio.addEventListener('loadedmetadata', () => { audio.currentTime = D.audioOffset + state.t; audio.playbackRate = state.rate; if (was && state.playing) audio.play(); }, { once: true });
+          // The clock runs on by itself until the recording has caught up.
+          audio.addEventListener('loadedmetadata', () => { if ($('source').value !== v) return; silent = false; audio.currentTime = D.audioOffset + state.t; audio.playbackRate = state.rate; if (state.playing) audio.play(); }, { once: true });
         }
       };
       audio.addEventListener('error', () => failed(decodeURIComponent(audio.src)));
